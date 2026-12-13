@@ -1,0 +1,34 @@
+.. image:: https://img.shields.io/badge/✍️_Release_History!--None.svg?style=social&logo=github
+    :target: https://github.com/{{ cookiecutter.github_username }}/{{ cookiecutter.package_name }}-project/blob/main/release-history.rst
+
+.. image:: https://img.shields.io/badge/⭐_Star_me_on_GitHub!--None.svg?style=social&logo=github
+    :target: https://github.com/{{ cookiecutter.github_username }}/{{ cookiecutter.package_name }}-project
+
+------
+
+.. image:: https://img.shields.io/badge/Link-API-blue.svg
+    :target: https://{{ cookiecutter.package_name | slugify }}.readthedocs.io/en/latest/py-modindex.html
+
+.. image:: https://img.shields.io/badge/Link-GitHub-blue.svg
+    :target: https://github.com/{{ cookiecutter.github_username }}/{{ cookiecutter.package_name }}-project
+
+.. image:: https://img.shields.io/badge/Link-Submit_Issue-blue.svg
+    :target: https://github.com/{{ cookiecutter.github_username }}/{{ cookiecutter.package_name }}-project/issues
+
+.. image:: https://img.shields.io/badge/Link-Request_Feature-blue.svg
+    :target: https://github.com/{{ cookiecutter.github_username }}/{{ cookiecutter.package_name }}-project/issues
+
+.. image:: https://img.shields.io/badge/Link-Download-blue.svg
+    :target: https://pypi.org/pypi/{{ cookiecutter.package_name | slugify }}#files
+
+
+Welcome to ``{{ cookiecutter.package_name }}`` Documentation
+==============================================================================
+Publish a set of markdown blogs as static pages to a public Cloudflare R2 bucket, so that anyone with the link to one post can open it without logging in, but one link never leads to the other posts.
+
+- Content is organized as group / subgroup / blog. Only a subgroup gets a shareable table-of-contents page, and it lists only its own posts.
+- Every page lives under an unguessable 16-character ``blog_id`` (about 93 bits). There is no home page, archive, sitemap or RSS, and every page is ``noindex``.
+- Metadata lives in YAML front matter. Every page gets a generated header with copy-link buttons and a 📖🤖 AI 伴读 link that hands a ready-made prompt to Claude, ChatGPT or Gemini; a series page asks the chatbot to guide the reader through the whole series. The raw markdown is published next to each page as ``index.md`` for AI readers.
+- One ``ulblog`` CLI and a set of ``mise`` tasks cover the whole pipeline: assign IDs, regenerate tables of contents, build HTML, upload to R2, clean up orphans. Every command that changes something is a dry-run unless you ask for ``-real-run``.
+
+Start with ``mise run inst``, then ``mise run ulblog-build-real-run``, and open ``tmp/build/blogs/<blog_id>/index.html``.

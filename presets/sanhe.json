@@ -1,0 +1,13 @@
+{
+    "github_username": "MacHu-GWU",
+    "author": "Sanhe Hu",
+    "author_email": "husanhe@gmail.com",
+    "r2_domain_name": "pub-ceaf5cb1f87b4ecc9f494bc860cdc58f.r2.dev",
+    "github_token_field": "github.accounts.sh.users.sh.secrets.dev.value",
+    "codecov_token_field": "codecov_io.accounts.sh.users.sh.secrets.dev.value",
+    "readthedocs_token_field": "readthedocs.accounts.sh.users.sh.secrets.dev.value",
+    "pypi_token_field": "pypi.accounts.sh.token",
+    "cloudflare_r2_access_key_field": "cloudflare.accounts.sh.secrets.read_and_write_all_r2_bucket.creds.access_key",
+    "cloudflare_r2_secret_key_field": "cloudflare.accounts.sh.secrets.read_and_write_all_r2_bucket.creds.secret_key",
+    "cloudflare_r2_endpoint_field": "cloudflare.accounts.sh.secrets.read_and_write_all_r2_bucket.creds.endpoint"
+}

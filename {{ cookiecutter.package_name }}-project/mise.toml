@@ -1,0 +1,253 @@
+# See claude code environment variables documents at https://code.claude.com/docs/en/settings
+[env]
+# A secret that cannot be read becomes an empty string, so mise still loads and tasks report it as not set.
+GITHUB_TOKEN = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.github_token_field }} || true') {% raw %}}}{% endraw %}"
+CODECOV_TOKEN = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.codecov_token_field }} || true') {% raw %}}}{% endraw %}"
+READTHEDOCS_TOKEN = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.readthedocs_token_field }} || true') {% raw %}}}{% endraw %}"
+PYPI_TOKEN = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.pypi_token_field }} || true') {% raw %}}}{% endraw %}"
+# Make uv use the mise Python below (first ``python`` on PATH), not a uv-managed one
+# or a global ``~/.config/uv/.python-version`` pin. ``[tools] python`` is the one dev version.
+UV_PYTHON = "python"
+
+# --- Blog publishing config ---
+# Read by {{ cookiecutter.package_name }}.config.Config.load(); the names are in
+# constants.EnvVarNameEnum. Non-secret values are written here. Secrets are read from
+# $HOME/home_secret.toml with the home-secret-toml CLI: replace PLACEHOLDER with your
+# key path. A secret that cannot be read becomes an empty string, so mise still loads,
+# local tasks still work, and the R2 tasks stop with "config not set".
+ULBLOG_R2_BUCKET_NAME = "{{ cookiecutter.r2_bucket_name }}"
+ULBLOG_R2_DOMAIN_NAME = "{{ cookiecutter.r2_domain_name }}"
+ULBLOG_R2_PREFIX_NAME = "{{ cookiecutter.r2_prefix_name }}"
+ULBLOG_R2_ACCESS_KEY = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.cloudflare_r2_access_key_field }} 2>/dev/null || true') {% raw %}}}{% endraw %}"
+ULBLOG_R2_SECRET_KEY = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.cloudflare_r2_secret_key_field }} 2>/dev/null || true') {% raw %}}}{% endraw %}"
+ULBLOG_R2_ENDPOINT = "{% raw %}{{{% endraw %} exec(command='uvx --from home-secret-toml hst get {{ cookiecutter.cloudflare_r2_endpoint_field }} 2>/dev/null || true') {% raw %}}}{% endraw %}"
+# Optional: the private search page (titles, descriptions, folder names; no bodies). Never put the slug here:
+# run `.venv/bin/ulblog new-search-slug` and add ULBLOG_SEARCH_SLUG = "<slug>" under [env]
+# in the git-ignored mise.local.toml. Unset means no search page.
+# ULBLOG_GITHUB_REPO_URL = "https://github.com/<owner>/<repo>"  # source links on that page
+
+[tools]
+python = "{{ cookiecutter.dev_python_version }}" # the dev Python; .readthedocs.yml reads it from here
+uv = "latest"
+claude = "latest"
+pandoc = "3.9" # Use pandoc 3.9 - latest stable major version as of 2026-04
+# Mermaid syntax validation for ``mise run ulblog-check-mermaid``. mermaid and jsdom are
+# libraries, not CLIs: the task points NODE_PATH at their install prefixes, so there is
+# no browser and no local node_modules. See .mise/mermaid/validate.mjs.
+node = "24"
+"npm:mermaid" = "11.16.1"
+"npm:jsdom" = "30.0.1"
+
+# === Tasks ===
+# Python Environment Management
+[tasks.venv-create]
+description = "🐍 Create .venv with uv"
+run = "uv venv --allow-existing"
+
+[tasks.venv-remove]
+description = "🗑️ Remove .venv"
+run = "rm -r .venv"
+
+# Dependency Management
+[tasks.inst]
+description = "💾 Install all dependencies (uv sync)"
+depends = ["venv-create"]
+run = "uv sync --all-extras"
+
+[tasks.export]
+description = "📋 Export requirements*.txt from uv.lock"
+run = """
+uv export --format requirements-txt --no-dev --no-emit-project --no-hashes --no-annotate --no-emit-package pywin32 --no-emit-package colorama --no-emit-package tzdata | sed 's/ ; platform_machine ==.*or.*//' > requirements.txt
+uv export --format requirements-txt --extra dev --no-emit-project --no-hashes --no-annotate --no-emit-package pywin32 --no-emit-package colorama --no-emit-package tzdata | sed 's/ ; platform_machine ==.*or.*//' > requirements-dev.txt
+uv export --format requirements-txt --extra test --no-emit-project --no-hashes --no-annotate --no-emit-package pywin32 --no-emit-package colorama --no-emit-package tzdata | sed 's/ ; platform_machine ==.*or.*//' > requirements-test.txt
+uv export --format requirements-txt --extra doc --no-emit-project --no-hashes --no-annotate --no-emit-package pywin32 --no-emit-package colorama --no-emit-package tzdata | sed 's/ ; platform_machine ==.*or.*//' > requirements-doc.txt
+uv export --format requirements-txt --extra mise --no-emit-project --no-hashes --no-annotate --no-emit-package pywin32 --no-emit-package colorama --no-emit-package tzdata | sed 's/ ; platform_machine ==.*or.*//' > requirements-mise.txt
+"""
+
+# Testing
+[tasks.test]
+description = "🧪 Run unit tests"
+run = ".venv/bin/pytest tests"
+depends = ["inst"]
+
+[tasks.cov]
+description = "🧪📊 Run tests with coverage"
+run = ".venv/bin/pytest tests -s --tb=native --cov={{ cookiecutter.package_name }} --cov-report term-missing --cov-report html:htmlcov"
+depends = ["inst"]
+
+[tasks.view-cov]
+description = "👀📊 Open the coverage report"
+run = "open htmlcov/index.html"
+
+# Code Quality
+[tasks.format]
+description = "🎨 Format code with ruff"
+run = "uvx ruff format {{ cookiecutter.package_name }} tests .mise/tasks .claude/skills/pywf-oss-base"
+
+[tasks.lint]
+description = "🔍 Lint: ruff + one import per line"
+run = """
+uvx ruff check --select F401,F821,F841 {{ cookiecutter.package_name }} tests .mise/tasks .claude/skills/pywf-oss-base
+python3 .claude/skills/pywf-oss-base/scripts/check_one_import_per_line.py --paths {{ cookiecutter.package_name }} tests .mise/tasks .claude/skills/pywf-oss-base
+"""
+
+# Documentation
+[tasks.build-doc]
+description = "📚 Build the Sphinx docs"
+depends = ["inst"]
+run = """
+rm -rf docs/build
+.venv/bin/sphinx-build -b html docs/source docs/build/html
+"""
+
+[tasks.view-doc]
+description = "👀📚 Open the built docs"
+run = "open docs/build/html/index.html"
+
+[tasks.notebook-to-markdown]
+description = "📓 Convert notebooks to Markdown"
+run = ".venv/bin/python .mise/tasks/notebook-to-markdown.py"
+depends = ["inst"]
+
+# Building & Publishing & Release
+[tasks.build]
+description = "🏗️ Build wheel and sdist into dist/"
+run = """
+rm -rf dist
+uv build
+"""
+
+[tasks.publish]
+description = "🚀 Publish the package to PyPI"
+run = """
+.venv/bin/python .mise/tasks/publish.py
+uv publish --token $PYPI_TOKEN
+"""
+depends = ["build"]
+
+[tasks.release]
+description = "🏷 Create the GitHub release"
+run = ".venv/bin/python .mise/tasks/release.py"
+depends = ["inst"]
+
+# CI/CD Setup
+[tasks.setup-codecov]
+description = "⚙️ Set the Codecov token on GitHub"
+run = ".venv/bin/python .mise/tasks/setup-codecov.py"
+depends = ["inst"]
+
+[tasks.setup-readthedocs]
+description = "⚙️ Set up the Read the Docs project"
+run = ".venv/bin/python .mise/tasks/setup-readthedocs.py"
+depends = ["inst"]
+
+[tasks.update-github-metadata]
+description = "🔧 Update GitHub description and homepage"
+run = ".venv/bin/python .mise/tasks/update-github-metadata.py"
+depends = ["inst"]
+
+# ============================================================
+# Unlisted blog publishing (ulblog-*)
+#
+# Every task that changes a local file or the R2 bucket comes in two forms:
+# the short name is a dry-run that only reports, and the ``-real-run`` name
+# does the work. The dangerous form is the one that is harder to type.
+# ============================================================
+
+# List: print the blogs/ tree (read-only)
+[tasks.ulblog-list-groups]
+description = "📂 List groups"
+run = ".venv/bin/ulblog list groups"
+
+[tasks.ulblog-list-subgroups]
+description = "📂 List subgroups"
+run = ".venv/bin/ulblog list subgroups"
+
+[tasks.ulblog-list-blogs]
+description = "📂 List blogs"
+run = ".venv/bin/ulblog list blogs"
+
+[tasks.ulblog-stats]
+description = "📊 Blog and subgroup counts"
+run = ".venv/bin/python .mise/tasks/ulblog_stats.py"
+
+# Check: README.md compliance, level by level (read-only)
+[tasks.ulblog-check-groups]
+description = "🔍 Check group READMEs"
+run = ".venv/bin/ulblog check groups"
+
+[tasks.ulblog-check-subgroups]
+description = "🔍 Check subgroup READMEs"
+run = ".venv/bin/ulblog check subgroups"
+
+[tasks.ulblog-check-blogs]
+description = "🔍 Check blog READMEs"
+run = ".venv/bin/ulblog check blogs"
+
+[tasks.ulblog-check-all]
+description = "🔍 Check groups, subgroups and blogs"
+run = """
+mise run ulblog-check-groups && \
+mise run ulblog-check-subgroups && \
+mise run ulblog-check-blogs
+"""
+
+[tasks.ulblog-check-mermaid]
+description = "🧜 Validate mermaid blocks"
+run = ".venv/bin/python .mise/tasks/check_mermaid.py"
+
+# Build: everything local before deploying, stops at the first failure.
+# repair (fills missing blog_ids only) → update-subgroup (README 文章目录)
+# → check-all → build (pages, local link lines, llms.txt, build manifest).
+# Single steps: `.venv/bin/ulblog repair-blog-ids`, `ulblog update-subgroup`,
+# `ulblog build` (under `mise exec --` when they need config).
+[tasks.ulblog-build]
+description = "🔎 Dry-run: repair, update, build, check"
+run = """
+.venv/bin/ulblog repair-blog-ids --verbose=True --print-json=False && \
+.venv/bin/ulblog update-subgroup --verbose=True --print-json=False && \
+.venv/bin/ulblog build --verbose=True --print-json=False && \
+mise run ulblog-check-all
+"""
+
+[tasks.ulblog-build-real-run]
+description = "🏗️ Repair, update, check, build (local)"
+run = """
+.venv/bin/ulblog repair-blog-ids --real-run --verbose=True --print-json=False && \
+.venv/bin/ulblog update-subgroup --real-run --verbose=True --print-json=False && \
+mise run ulblog-check-all && \
+.venv/bin/ulblog build --real-run --verbose=True --print-json=False
+"""
+
+# Deploy: upload tmp/build/blogs/ to R2 (upload only, never deletes).
+# Refuses a stale build: run ulblog-build-real-run first (or ulblog-all-real-run).
+[tasks.ulblog-deploy]
+description = "🔎 Dry-run deploy to R2"
+run = ".venv/bin/ulblog publish --verbose=True --print-json=False"
+
+[tasks.ulblog-deploy-real-run]
+description = "📤 Upload the build to R2"
+run = ".venv/bin/ulblog publish --real-run --verbose=True --print-json=False"
+
+# Both steps in a row, nothing more: build (stops on a failed check), then deploy.
+[tasks.ulblog-all-real-run]
+description = "🚀 Build, then upload to R2"
+run = "mise run ulblog-build-real-run && mise run ulblog-deploy-real-run"
+
+# Delete orphans: remove R2 objects with no local counterpart (remote, destructive)
+[tasks.ulblog-delete-orphans]
+description = "🔎 Dry-run: list R2 orphans"
+run = """
+.venv/bin/ulblog delete-orphans \
+    --verbose=True \
+    --print-json=False
+"""
+
+[tasks.ulblog-delete-orphans-real-run]
+description = "🗑️ Delete R2 orphans (destructive)"
+run = """
+.venv/bin/ulblog delete-orphans \
+    --real-run \
+    --verbose=True \
+    --print-json=False
+"""

@@ -1,0 +1,5 @@
+m71_r2
+======
+
+.. automodule:: {{ cookiecutter.package_name }}.m71_r2
+    :members:

@@ -1,0 +1,18 @@
+{{ data.frontmatter }}
+
+# {{ data.h1 }}
+{% if data.body %}
+
+{{ data.body }}
+{% endif %}
+{% if data.toc is not none %}
+
+## {{ data.toc_heading }}
+
+{% for entry in data.toc %}
+- [{{ entry.title }}]({{ entry.url }})
+{% endfor %}
+{% if data.toc %}
+
+{% endif %}
+{% endif %}

@@ -1,0 +1,94 @@
+.. This file is the source of README.rst. Do not edit README.rst by hand:
+   apply-template (mise run sync) renders it from this file.
+
+.. image:: https://img.shields.io/badge/Release_History!--None.svg?style=social
+    :target: https://github.com/{{ owner }}/{{ tpl_repo }}/blob/main/release-history.rst
+
+.. image:: https://img.shields.io/badge/STAR_Me_on_GitHub!--None.svg?style=social
+    :target: https://github.com/{{ owner }}/{{ tpl_repo }}
+
+
+``{{ tpl_repo }}``
+==============================================================================
+
+
+Overview
+------------------------------------------------------------------------------
+This template generates a private blog repo whose posts are published as **unlisted** pages on a public `Cloudflare R2 <https://developers.cloudflare.com/r2/>`_ bucket: every series and post gets its own unguessable link, and one link never leads to the others. There is no home page, archive, sitemap, RSS feed or link between pages.
+
+**Key Features:**
+
+- **Write in markdown**: posts live in ``blogs/<group>/<subgroup>/<NN-slug>/README.md`` with YAML front matter; a subgroup is a series with a generated table of contents
+- **Self-contained pages**: each page is one HTML file with code highlighting, a table of contents, mermaid diagrams, Open Graph tags and ``noindex,nofollow``; its markdown source is published next to it
+- **Safe publishing**: the ``ulblog`` CLI and ``ulblog-*`` mise tasks build locally, upload only what changed, and are dry runs unless asked for a real run
+- **Private search page**: an optional page at a secret path that searches every title and description; each generated repo gets its own random slug in ``mise.local.toml``
+- **Modern tooling**: `mise-en-place <https://mise.jdx.dev/>`_ for tasks and tools, `uv <https://docs.astral.sh/uv/>`_ for Python packages, secrets read through `home_secret_toml <https://github.com/MacHu-GWU/home_secret_toml-project>`_
+- **AI ready**: ships Claude Code skills to plan, write, revise, build and publish posts, and to answer questions from them
+
+
+Disclaimer
+------------------------------------------------------------------------------
+This template reflects how I publish my own unlisted technical writing. "Unlisted" means a page cannot be found, not that it is protected: anyone holding a link can open that page. Do not publish anything that must stay secret. Please use it at your own discretion.
+
+
+Usage
+------------------------------------------------------------------------------
+Enter the following command to use the latest template version:
+
+.. code-block:: bash
+
+    pip install "{{ cookiecutter_requirement }}" && cookiecutter https://github.com/{{ owner }}/{{ tpl_repo }}
+
+To use a specific released version (see the `full list of releases <https://github.com/{{ owner }}/{{ tpl_repo }}/releases>`_):
+
+.. code-block:: bash
+
+    cookiecutter https://github.com/{{ owner }}/{{ tpl_repo }} --checkout tags/${version}
+
+For example, to use ``{{ version }}``, the latest version:
+
+.. code-block:: bash
+
+    cookiecutter https://github.com/{{ owner }}/{{ tpl_repo }} --checkout tags/{{ version }}
+
+You'll then be prompted to provide the following information (defaults in parentheses):
+
+.. code-block:: bash
+
+{{ prompts }}
+
+This will generate a repository structure similar to `{{ seed_repo }} <https://github.com/{{ owner }}/{{ seed_repo }}>`_.
+
+Once generated, navigate to your project directory and explore the available automation tasks:
+
+.. code-block:: bash
+
+    cd your_package_name-project
+    mise tasks ls  # List all available tasks
+
+
+Project Maintainer Note
+------------------------------------------------------------------------------
+**Project Architecture:**
+
+- **Seed Repository**: `{{ seed_repo }} <https://github.com/{{ owner }}/{{ seed_repo }}>`_ - A concrete, runnable project used as the source for template generation
+- **Cookiecutter Template**: `{{ tpl_repo }} <https://github.com/{{ owner }}/{{ tpl_repo }}>`_ - This repository
+
+**Maintenance Workflow:**
+
+This template is maintained using a "reverse engineering" approach, driven by Claude Code skills (``.claude/skills/cctpl-*-cn``):
+
+1. Make changes in the Seed project (``{{ seed_repo }}``)
+2. In the Seed, bump the version and record the changes in its own ``release-history-seed-repo.rst``. The Seed and this template share one version number, and the Seed's ``pyproject.toml`` is its only source
+3. Run ``mise run e2e``: it converts the Seed into a template, checks it, applies it to this repo (version included), then generates a project and runs its tests and docs build
+4. Commit and push the Seed, then tag it with ``mise run publish`` and ``mise run release`` in the Seed
+5. Run ``/cctpl-release-cn`` to write this repo's changelog section, which links to the Seed's section of the same version, then ``mise run publish-template`` to publish the template to GitHub. A published version is never overwritten
+6. Run ``/cctpl-verify-cn`` to verify the published template
+
+**Toolchain:**
+
+- **mise-en-place**: Task runner and tool version manager
+- **uv**: Fast Python package installer and resolver
+- **cookiecutter-maker**: Reverse-engineering tool that converts concrete projects into templates
+
+For the full maintenance specification, see `cctpl-base-cn <./.claude/skills/cctpl-base-cn/SKILL.md>`_.

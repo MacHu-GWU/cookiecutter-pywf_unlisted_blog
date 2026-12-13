@@ -1,0 +1,41 @@
+{
+    "model": "opus",
+    "permissions": {
+        "defaultMode": "auto",
+        "deny": [
+            "Bash(mise run ulblog-deploy-real-run*)",
+            "Bash(mise run ulblog-all-real-run*)",
+            "Bash(mise run ulblog-delete-orphans-real-run*)",
+            "Bash(*ulblog publish*--real-run*)",
+            "Bash(*ulblog delete-orphans*--real-run*)"
+        ],
+        "allow": [
+            "Read(========== Read Section ==========)",
+            "Read(========== Write Section ==========)",
+            "Edit(.claude/*.md)",
+            "Edit(.claude/skills/*/*.md)",
+            "Edit(.claude/skills/*/SKILL.md)",
+            "Edit(.claude/skills/*/references/*.md)",
+            "Edit(.claude/skills/*/scripts/*.py)",
+            "Edit(./**/*.md)",
+            "Edit(./README.md)",
+            "Edit(./CLAUDE.md)",
+            "Edit({{ cookiecutter.package_name }}/**/*.py)",
+            "Edit(tests/**/*.py)",
+            "Edit(scripts/**/*.py)",
+            "Read(========== Bash Section ==========)",
+            "Bash(.venv/bin/python debug/**/*.py)",
+            "Bash(.venv/bin/python scripts/**/*.py)",
+            "Bash(.venv/bin/python config/**/*.py)",
+            "Bash(.venv/bin/python tests/**/*.py)",
+            "Bash(mise *)",
+            "Bash(uv *)",
+            "Bash(ruff *)",
+            "Read(========== Skill Section ==========)",
+            "Read(========== Web Search ==========)",
+            "WebSearch",
+            "Read(========== Web Fetch ==========)",
+            "WebFetch(domain:raw.githubusercontent.com)"
+        ]
+    }
+}
